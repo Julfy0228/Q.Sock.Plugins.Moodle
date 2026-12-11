@@ -18,7 +18,7 @@ dotnet build Moodle/Moodle.csproj -c Release
 dotnet test Moodle.Tests/Moodle.Tests.csproj -c Release
 ```
 
-Пути можно переопределить свойствами QSockSharedDll и QSockServerProject. CI выбирает последний опубликованный стабильный Shared-релиз или явно указанный тег при ручном запуске.
+Пути можно переопределить свойствами QSockSharedDll и QSockServerProject. CI выбирает последний опубликованный Shared-релиз (включая pre-release) или явно указанный тег при ручном запуске.
 
 ## Установка
 
@@ -40,4 +40,4 @@ Moodle: http://localhost:18091, Q.Sock: https://localhost:17246. Тестовы�
 
 ## Релизы
 
-Тег vX.Y.Z создаёт отдельный GitHub Release с Moodle-X.Y.Z.dll, local_qsock-<version>.zip и mod_qsock-<version>.zip. Версия сборки задаётся из тега. Совместимый тег Shared фиксируется в описании релиза и файле compatibility.txt.
+Тег vX.Y.Z создаёт отдельный GitHub Release с Moodle-X.Y.Z.dll, local_qsock-<version>.zip и mod_qsock-<version>.zip. Версия сборки задаётся из тега. Если выбранный Shared — pre-release, Moodle также публикуется как pre-release. Совместимый тег Shared фиксируется в описании релиза и файле compatibility.txt.

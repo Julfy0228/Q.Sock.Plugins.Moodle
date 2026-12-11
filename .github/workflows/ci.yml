@@ -16,6 +16,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      shared_prerelease: ${{ steps.sdk.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -31,13 +33,15 @@ jobs:
           set -euo pipefail
           tag="$REQUESTED_TAG"
           if [[ -z "$tag" ]]; then
-            tag=$(gh api --paginate --slurp repos/Julfy0228/Q.Sock/releases | jq -r '[.[][] | select((.draft|not) and (.prerelease|not) and (.tag_name|startswith("shared/v")))] | sort_by(.published_at) | last | .tag_name // ""')
+            tag=$(gh api --paginate --slurp repos/Julfy0228/Q.Sock/releases | jq -r '[.[][] | select((.draft|not) and (.tag_name|startswith("shared/v")))] | sort_by(.published_at) | last | .tag_name // ""')
           fi
           mkdir -p dependencies
           [[ "$tag" =~ ^shared/v[0-9][0-9A-Za-z.+-]*$ ]] || { echo 'No compatible Shared release tag found' >&2; exit 1; }
           gh release download "$tag" -R Julfy0228/Q.Sock -p Q.Sock.Shared.dll -D dependencies
           echo "ref=$tag" >> "$GITHUB_OUTPUT"
           echo "shared=$tag" >> "$GITHUB_OUTPUT"
+          prerelease=$(gh release view "$tag" -R Julfy0228/Q.Sock --json isPrerelease --jq .isPrerelease)
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           repository: Julfy0228/Q.Sock
@@ -91,4 +95,8 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" artifacts/* --verify-tag --title "Moodle $GITHUB_REF_NAME" --notes-file artifacts/compatibility.txt
+          SHARED_PRERELEASE: ${{ needs.build.outputs.shared_prerelease }}
+        run: |
+          args=()
+          if [[ "$SHARED_PRERELEASE" == true || "$GITHUB_REF_NAME" == *-* ]]; then args+=(--prerelease --latest=false); fi
+          gh release create "$GITHUB_REF_NAME" artifacts/* --verify-tag --title "Moodle $GITHUB_REF_NAME" --notes-file artifacts/compatibility.txt "${args[@]}"
