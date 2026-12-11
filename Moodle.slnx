@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Moodle/Moodle.csproj" />
+  <Project Path="Moodle.Tests/Moodle.Tests.csproj" />
+</Solution>
