@@ -1,0 +1,104 @@
+name: Build and publish Moodle
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      shared_tag:
+        description: 'Optional exact shared/v* release tag'
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Resolve Shared version
+        id: sdk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_TAG: ${{ inputs.shared_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$REQUESTED_TAG"
+          if [[ -z "$tag" ]]; then
+            tag=$(gh api --paginate --slurp repos/Julfy0228/Q.Sock/releases | jq -r '[.[][] | select((.draft|not) and (.prerelease|not) and (.tag_name|startswith("shared/v")))] | sort_by(.published_at) | last | .tag_name // ""')
+          fi
+          mkdir -p dependencies
+          if [[ -n "$tag" ]]; then
+            [[ "$tag" =~ ^shared/v[0-9][0-9A-Za-z.+-]*$ ]]
+            gh release download "$tag" -R Julfy0228/Q.Sock -p Q.Sock.Shared.dll -D dependencies
+            echo "ref=$tag" >> "$GITHUB_OUTPUT"
+            echo "shared=$tag" >> "$GITHUB_OUTPUT"
+          else
+            if [[ "$GITHUB_REF" == refs/tags/* ]]; then echo 'Publish Shared first' >&2; exit 1; fi
+            echo "ref=e35be0eee3fd189f5251d08652aa50360522c76e" >> "$GITHUB_OUTPUT"
+            echo "shared=source:e35be0eee3fd189f5251d08652aa50360522c76e" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        with:
+          repository: Julfy0228/Q.Sock
+          ref: ${{ steps.sdk.outputs.ref }}
+          path: _qsock
+      - name: Prepare Shared DLL
+        run: |
+          if [[ ! -f dependencies/Q.Sock.Shared.dll ]]; then
+            dotnet build _qsock/Q.Sock.Shared/Q.Sock.Shared.csproj -c Release -o "$RUNNER_TEMP/shared"
+            cp "$RUNNER_TEMP/shared/Q.Sock.Shared.dll" dependencies/
+          fi
+      - name: Build standalone plugin
+        id: package
+        run: |
+          set -euo pipefail
+          version=0.1.0
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"; fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          dotnet build Moodle/Moodle.csproj -c Release -p:Version="$version" -o "$RUNNER_TEMP/moodle-build"
+          mkdir -p artifacts/release
+          cp "$RUNNER_TEMP/moodle-build/Moodle.dll" "artifacts/release/Moodle-$version.dll"
+          echo "dll=$PWD/artifacts/release/Moodle-$version.dll" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Integration tests
+        env:
+          QSOCK_EXTERNAL_PLUGIN: ${{ steps.package.outputs.dll }}
+        run: dotnet test Moodle.Tests/Moodle.Tests.csproj -c Release -p:Version=${{ steps.package.outputs.version }}
+      - name: Package PHP plugins
+        env:
+          SHARED_VERSION: ${{ steps.sdk.outputs.shared }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          find integrations/moodle -name '*.php' -print0 | xargs -0 -n1 php -l
+          for type in local mod; do (cd "integrations/moodle/$type" && zip -qr "$root/artifacts/release/${type}_qsock.zip" qsock); done
+          printf 'Shared: %s\nQ.Sock source: %s\n' "$SHARED_VERSION" "$(git -C _qsock rev-parse HEAD)" > artifacts/release/compatibility.txt
+          cp LICENSE.txt artifacts/release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moodle
+          path: artifacts/release/
+          if-no-files-found: error
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: moodle
+          path: artifacts
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" artifacts/* --verify-tag --title "Moodle $GITHUB_REF_NAME" --notes-file artifacts/compatibility.txt

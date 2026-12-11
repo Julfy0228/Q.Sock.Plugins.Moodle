@@ -60,6 +60,11 @@ public sealed partial class MoodleModule : ServerModule
             return Results.Ok(new { url = $"{LaunchPath}?code={code}" });
         }).AllowAnonymous();
 
+        routes.MapGet("/resources/logo.svg", () =>
+        {
+            var stream = typeof(MoodleModule).Assembly.GetManifestResourceStream("Q.Sock.Plugins.Moodle.Resources.logo.svg");
+            return stream is null ? (IResult)Results.NotFound() : Results.Stream(stream, "image/svg+xml");
+        });
         routes.MapGet("/web/launch", Redeem).AllowAnonymous();
         MapCourseFeatures(routes);
     }
