@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Moodle</AssemblyName>
+    <RootNamespace>Q.Sock.Plugins.Moodle</RootNamespace>
+    <Version>0.1.0</Version>
+    <Company>Julfy0228</Company>
+    <Description>Moodle integration for Q.Sock</Description>
+    <QSockSharedDll Condition="'$(QSockSharedDll)' == ''">$(MSBuildProjectDirectory)/../dependencies/Q.Sock.Shared.dll</QSockSharedDll>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Reference Include="Q.Sock.Shared">
+      <HintPath>$(QSockSharedDll)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.12" />
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Hosting" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.AspNetCore.Routing" />
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+    <InternalsVisibleTo Include="Moodle.Tests" />
+    <EmbeddedResource Include="Resources/**/*" />
+  </ItemGroup>
+</Project>
