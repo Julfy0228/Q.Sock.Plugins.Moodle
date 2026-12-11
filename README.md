@@ -6,7 +6,7 @@
 
 ## Сборка
 
-Нужны .NET 10 SDK и совместимая Q.Sock.Shared.dll. Скачайте DLL из релиза Q.Sock с тегом shared/v* в dependencies/ (не коммитьте её). До появления Shared-релиза можно собрать её из совместимого коммита Q.Sock: e35be0eee3fd189f5251d08652aa50360522c76e.
+Нужен .NET 10 SDK. Скачайте `Q.Sock.Shared.dll` из [релизов Shared](https://github.com/Julfy0228/Q.Sock/releases/tag/shared/v0.1.0) и положите её в `dependencies/`.
 
 ```sh
 dotnet build Moodle/Moodle.csproj -c Release
@@ -18,12 +18,12 @@ dotnet build Moodle/Moodle.csproj -c Release
 dotnet test Moodle.Tests/Moodle.Tests.csproj -c Release
 ```
 
-Пути можно переопределить свойствами QSockSharedDll и QSockServerProject. CI выбирает последний опубликованный стабильный Shared-релиз или явно указанный тег при ручном запуске. До первого Shared-релиза обычный CI использует зафиксированный исходный коммит; публикация Moodle требует настоящего Shared-релиза.
+Пути можно переопределить свойствами QSockSharedDll и QSockServerProject. CI выбирает последний опубликованный стабильный Shared-релиз или явно указанный тег при ручном запуске.
 
 ## Установка
 
 1. Скопируйте Moodle-<version>.dll в Plugins сервера Q.Sock (удалите старую версию), в instance.json задайте Modules:moodle:SiteId и Modules:moodle:SharedSecret (не менее 32 байт), перезапустите сервер.
-2. Установите в Moodle сначала local_qsock.zip, затем mod_qsock.zip. Настройте тот же ID и секрет, публичный HTTPS-адрес Q.Sock. При необходимости задайте отдельный внутренний HTTPS-адрес; Moodle должен разрешать адрес и доверять сертификату.
+2. Установите в Moodle сначала local_qsock-<version>.zip, затем mod_qsock-<version>.zip. Настройте тот же ID и секрет, публичный HTTPS-адрес Q.Sock. При необходимости задайте отдельный внутренний HTTPS-адрес; Moodle должен разрешать адрес и доверять сертификату.
 3. Добавьте элемент Q.Sock в курс, настройте cron Moodle. Для звонков требуется LiveKit.
 
 Плагин поддерживает синхронизацию курсов, участников, комнат, одноразовые ссылки входа, группы/подгруппы, расписание, календарь и уведомления. Резервируйте SQLite перед обновлениями; удаление DLL не удаляет данные.
@@ -40,4 +40,4 @@ Moodle: http://localhost:18091, Q.Sock: https://localhost:17246. Тестовы�
 
 ## Релизы
 
-Тег vX.Y.Z создаёт отдельный GitHub Release с Moodle-X.Y.Z.dll, local_qsock.zip и mod_qsock.zip. Версия сборки задаётся из тега. Совместимый тег Shared фиксируется в описании релиза и файле compatibility.txt.
+Тег vX.Y.Z создаёт отдельный GitHub Release с Moodle-X.Y.Z.dll, local_qsock-<version>.zip и mod_qsock-<version>.zip. Версия сборки задаётся из тега. Совместимый тег Shared фиксируется в описании релиза и файле compatibility.txt.

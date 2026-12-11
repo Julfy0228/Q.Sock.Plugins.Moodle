@@ -34,27 +34,15 @@ jobs:
             tag=$(gh api --paginate --slurp repos/Julfy0228/Q.Sock/releases | jq -r '[.[][] | select((.draft|not) and (.prerelease|not) and (.tag_name|startswith("shared/v")))] | sort_by(.published_at) | last | .tag_name // ""')
           fi
           mkdir -p dependencies
-          if [[ -n "$tag" ]]; then
-            [[ "$tag" =~ ^shared/v[0-9][0-9A-Za-z.+-]*$ ]]
-            gh release download "$tag" -R Julfy0228/Q.Sock -p Q.Sock.Shared.dll -D dependencies
-            echo "ref=$tag" >> "$GITHUB_OUTPUT"
-            echo "shared=$tag" >> "$GITHUB_OUTPUT"
-          else
-            if [[ "$GITHUB_REF" == refs/tags/* ]]; then echo 'Publish Shared first' >&2; exit 1; fi
-            echo "ref=e35be0eee3fd189f5251d08652aa50360522c76e" >> "$GITHUB_OUTPUT"
-            echo "shared=source:e35be0eee3fd189f5251d08652aa50360522c76e" >> "$GITHUB_OUTPUT"
-          fi
+          [[ "$tag" =~ ^shared/v[0-9][0-9A-Za-z.+-]*$ ]] || { echo 'No compatible Shared release tag found' >&2; exit 1; }
+          gh release download "$tag" -R Julfy0228/Q.Sock -p Q.Sock.Shared.dll -D dependencies
+          echo "ref=$tag" >> "$GITHUB_OUTPUT"
+          echo "shared=$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           repository: Julfy0228/Q.Sock
           ref: ${{ steps.sdk.outputs.ref }}
           path: _qsock
-      - name: Prepare Shared DLL
-        run: |
-          if [[ ! -f dependencies/Q.Sock.Shared.dll ]]; then
-            dotnet build _qsock/Q.Sock.Shared/Q.Sock.Shared.csproj -c Release -o "$RUNNER_TEMP/shared"
-            cp "$RUNNER_TEMP/shared/Q.Sock.Shared.dll" dependencies/
-          fi
       - name: Build standalone plugin
         id: package
         run: |
@@ -74,11 +62,13 @@ jobs:
       - name: Package PHP plugins
         env:
           SHARED_VERSION: ${{ steps.sdk.outputs.shared }}
+          PLUGIN_VERSION: ${{ steps.package.outputs.version }}
         run: |
           set -euo pipefail
           root="$PWD"
           find integrations/moodle -name '*.php' -print0 | xargs -0 -n1 php -l
-          for type in local mod; do (cd "integrations/moodle/$type" && zip -qr "$root/artifacts/release/${type}_qsock.zip" qsock); done
+          for type in local mod; do (cd "integrations/moodle/$type" && zip -qr "$root/artifacts/release/${type}_qsock-$PLUGIN_VERSION.zip" qsock); done
+          for type in local mod; do unzip -t "artifacts/release/${type}_qsock-$PLUGIN_VERSION.zip"; unzip -Z1 "artifacts/release/${type}_qsock-$PLUGIN_VERSION.zip" | grep -Fx 'qsock/version.php'; done
           printf 'Shared: %s\nQ.Sock source: %s\n' "$SHARED_VERSION" "$(git -C _qsock rev-parse HEAD)" > artifacts/release/compatibility.txt
           cp LICENSE.txt artifacts/release/
       - uses: actions/upload-artifact@v4
