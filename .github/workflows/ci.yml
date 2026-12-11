@@ -15,7 +15,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     outputs:
       shared_prerelease: ${{ steps.sdk.outputs.prerelease }}
     steps:
@@ -63,6 +63,36 @@ jobs:
         env:
           QSOCK_EXTERNAL_PLUGIN: ${{ steps.package.outputs.dll }}
         run: dotnet test Moodle.Tests/Moodle.Tests.csproj -c Release -p:Version=${{ steps.package.outputs.version }}
+      - name: Publish Linux test host
+        run: |
+          mkdir -p artifacts/moodle-test/Plugins
+          dotnet publish _qsock/Q.Sock.Server/Q.Sock.Server.csproj -c Release -r linux-x64 --self-contained true -o artifacts/moodle-test/server
+          cp "${{ steps.package.outputs.dll }}" artifacts/moodle-test/Plugins/
+      - name: Start Docker integration stand
+        run: |
+          docker compose -f docker/compose.yaml up -d --build --wait --wait-timeout 420 db moodle server livekit proxy
+          docker compose -f docker/compose.yaml ps
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Browser integration smoke test
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          node docker/smoke.mjs
+      - name: Collect integration logs
+        if: always()
+        run: |
+          mkdir -p artifacts/moodle-test
+          docker compose -f docker/compose.yaml logs --no-color > artifacts/moodle-test/compose.log 2>&1 || true
+          docker compose -f docker/compose.yaml down -v || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: docker-smoke
+          path: |
+            artifacts/moodle-test/compose.log
+            artifacts/moodle-test/room.png
       - name: Package PHP plugins
         env:
           SHARED_VERSION: ${{ steps.sdk.outputs.shared }}
