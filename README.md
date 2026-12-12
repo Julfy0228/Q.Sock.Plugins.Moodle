@@ -6,7 +6,7 @@
 
 ## Сборка
 
-Нужен .NET 10 SDK. Скачайте `Q.Sock.Shared.dll` из [релизов Shared](https://github.com/Julfy0228/Q.Sock/releases/tag/shared/v0.1.0) и положите её в `dependencies/`.
+Нужен .NET 10 SDK. Требуется Shared 0.2.x (сервер Q.Sock 0.3.1). До публикации совместимого релиза сборка ветки `next` использует DLL, собранную из проверенного коммита Q.Sock `168265ddb3704ccbd3ec8e9940d346d6194c8945`. После публикации используйте `Q.Sock.Shared.dll` из [релизов Shared](https://github.com/Julfy0228/Q.Sock/releases) и положите её в `dependencies/`.
 
 ```sh
 dotnet build Moodle/Moodle.csproj -c Release
@@ -18,11 +18,11 @@ dotnet build Moodle/Moodle.csproj -c Release
 dotnet test Moodle.Tests/Moodle.Tests.csproj -c Release
 ```
 
-Пути можно переопределить свойствами QSockSharedDll и QSockServerProject. CI выбирает последний опубликованный Shared-релиз (включая pre-release) или явно указанный тег при ручном запуске.
+Пути можно переопределить свойствами QSockSharedDll и QSockServerProject. CI ветки `next` по умолчанию использует зафиксированный исходный коммит кандидата 0.3.1, а релизные сборки требуют опубликованный совместимый Shared 0.2.x.
 
 ## Установка
 
-1. Скопируйте Moodle-<version>.dll в Plugins сервера Q.Sock (удалите старую версию), в instance.json задайте Modules:moodle:SiteId и Modules:moodle:SharedSecret (не менее 32 байт), перезапустите сервер.
+1. Скопируйте Moodle-<version>.dll в Plugins сервера Q.Sock (удалите старую версию), в instance.json задайте Modules:moodle:SiteId и Modules:moodle:SharedSecret (не менее 32 байт), перезапустите сервер. Эти параметры также доступны в разделе «Плагины» админки Q.Sock; секрет не возвращается в открытом виде.
 2. Установите в Moodle сначала local_qsock-<version>.zip, затем mod_qsock-<version>.zip. Настройте тот же ID и секрет, публичный HTTPS-адрес Q.Sock. При необходимости задайте отдельный внутренний HTTPS-адрес; Moodle должен разрешать адрес и доверять сертификату.
 3. Добавьте элемент Q.Sock в курс, настройте cron Moodle. Для звонков требуется LiveKit.
 
