@@ -1,3 +1,4 @@
+using Q.Sock.Shared.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Q.Sock.Server.Modules.Moodle;
@@ -7,7 +8,7 @@ internal sealed class MoodleSpaceCreationPolicy(MoodleDbContext db, MoodleOption
 {
     public async Task EnsureCanCreate(Guid userId, CancellationToken token)
     {
-        if (await features.GetPolicy(token) || await db.Users.AnyAsync(user => user.Id == userId && user.IsAdmin, token))
+        if (await features.GetPolicy(token) || await db.Users.AnyAsync(user => user.Id == userId && user.Role == UserRole.Admin, token))
             return;
         var roles = await (from course in db.MoodleCourses
                            join enrollment in db.MoodleEnrollments on course.SpaceId equals enrollment.SpaceId

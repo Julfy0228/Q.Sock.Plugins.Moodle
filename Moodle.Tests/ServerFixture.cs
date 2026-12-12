@@ -1,3 +1,4 @@
+using Q.Sock.Shared.Models;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -58,7 +59,7 @@ public abstract class ServerFixture
         var user = new PluginUserRow
         {
             Id = Guid.NewGuid(), UserName = name, NormalizedUserName = name.ToUpperInvariant(),
-            DisplayName = name, IsAdmin = admin,
+            DisplayName = name, Role = admin ? UserRole.Admin : UserRole.User,
         };
         Db.Users.Add(user);
         await Db.SaveChangesAsync();

@@ -11,6 +11,13 @@ public sealed partial class MoodleModule : ServerModule
 
     public override ModuleManifest Manifest { get; } = new("moodle", "Moodle", 1, CourseScreens());
 
+    public override PluginMetadata Metadata => new(Author: "Julfy0228", Description: "Интеграция Q.Sock с Moodle");
+    public override PluginSetting[] Settings =>
+    [
+        new("SiteId", "Идентификатор сайта Moodle", Required: true, Description: "Тот же ID, что указан в Moodle."),
+        new("SharedSecret", "Общий секрет Moodle", "secret", Required: true, Description: "Не менее 32 байт; значение должно совпадать с настройками Moodle."),
+    ];
+
     private static ModuleScreen[] CourseScreens()
     {
         var screens = new List<ModuleScreen>();

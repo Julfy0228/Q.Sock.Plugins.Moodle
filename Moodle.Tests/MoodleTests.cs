@@ -1,3 +1,4 @@
+using Q.Sock.Shared.Models;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Http;
@@ -143,7 +144,7 @@ public sealed class MoodleTests : ServerFixture
         {
             Assert.That(teacher.Id, Is.Not.EqualTo(local.Id));
             Assert.That(teacher.UserName, Does.StartWith("moodle"));
-            Assert.That(teacher.IsAdmin, Is.False);
+            Assert.That(teacher.Role, Is.EqualTo(UserRole.User));
             Assert.That(persistedTeacher.PasswordHash, Is.Null);
             Assert.That(channel.SpaceId, Is.EqualTo(space.Id));
         });

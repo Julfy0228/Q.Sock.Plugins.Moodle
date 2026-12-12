@@ -32,7 +32,6 @@ public sealed class MoodlePluginLoadingTests
                 ["Modules:moodle:SharedSecret"] = configured ? "only-a-test-shared-key-that-is-at-least-32-bytes" : null,
             });
             builder.LoadServerModules();
-            builder.LoadServerModules();
             var loaded = builder.Services
                 .Where(service => service.ServiceType == typeof(ServerModule))
                 .Select(service => (ServerModule)service.ImplementationInstance!)
@@ -48,6 +47,8 @@ public sealed class MoodlePluginLoadingTests
 
             Assert.That(loaded, Is.Not.Null);
             Assert.That(loaded!.Manifest.Id, Is.EqualTo("moodle"));
+            Assert.That(loaded.Settings.Single(s => s.Key == "SharedSecret").Kind, Is.EqualTo("secret"));
+            Assert.That(loaded.Settings.All(s => s.Required), Is.True);
             Assert.That(loaded.GetType().Assembly.GetReferencedAssemblies().Select(name => name.Name),
                 Does.Not.Contain("Q.Sock.Server"));
             Assert.That(AssemblyLoadContext.GetLoadContext(loaded.GetType().Assembly),
