@@ -31,7 +31,13 @@ public sealed class MoodlePluginLoadingTests
                 ["Modules:moodle:SiteId"] = configured ? "test" : null,
                 ["Modules:moodle:SharedSecret"] = configured ? "only-a-test-shared-key-that-is-at-least-32-bytes" : null,
             });
+            Assert.That(typeof(ModuleManifest).Assembly.GetName().Version!.ToString(), Does.StartWith("0.2."));
             builder.LoadServerModules();
+            var registry = builder.Services.Single(s => s.ServiceType == typeof(PluginRegistry)).ImplementationInstance as PluginRegistry;
+            Assert.That(registry, Is.Not.Null);
+            var expectedStatus = registered ? "loaded" : enabled == "false" ? "disabled" : "unconfigured";
+            Assert.That(registry!.Find("moodle")?.Status, Is.EqualTo(expectedStatus),
+                string.Join("; ", registry.Diagnostics.Select(d => $"{d.FileName}: {d.Status} ({d.SharedVersion})")));
             var loaded = builder.Services
                 .Where(service => service.ServiceType == typeof(ServerModule))
                 .Select(service => (ServerModule)service.ImplementationInstance!)

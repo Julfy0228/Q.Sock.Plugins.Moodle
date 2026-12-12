@@ -6,6 +6,7 @@
     <AssemblyName>Moodle</AssemblyName>
     <RootNamespace>Q.Sock.Plugins.Moodle</RootNamespace>
     <Version>0.1.0</Version>
+    <Version Condition="'$(MoodleVersion)' != ''">$(MoodleVersion)</Version>
     <Company>Julfy0228</Company>
     <Description>Moodle integration for Q.Sock</Description>
     <QSockSharedDll Condition="'$(QSockSharedDll)' == ''">$(MSBuildProjectDirectory)/../dependencies/Q.Sock.Shared.dll</QSockSharedDll>

@@ -1,7 +1,7 @@
 name: Build and publish Moodle
 on:
   push:
-    branches: [main, next]
+    branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -31,17 +31,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REF" == refs/heads/next && -z "$REQUESTED_TAG" ]]; then
-            echo "ref=168265ddb3704ccbd3ec8e9940d346d6194c8945" >> "$GITHUB_OUTPUT"
-            echo "shared=0.2.0 (Q.Sock 0.3.1 candidate)" >> "$GITHUB_OUTPUT"
-            echo "prerelease=true" >> "$GITHUB_OUTPUT"
-            echo "source_build=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           tag="$REQUESTED_TAG"
-          if [[ -z "$tag" ]]; then
-            tag=$(gh api --paginate --slurp repos/Julfy0228/Q.Sock/releases | jq -r '[.[][] | select((.draft|not) and (.tag_name|startswith("shared/v")))] | sort_by(.published_at) | last | .tag_name // ""')
-          fi
+          if [[ -z "$tag" ]]; then tag=shared/v0.2.0; fi
           mkdir -p dependencies
           [[ "$tag" =~ ^shared/v[0-9][0-9A-Za-z.+-]*$ ]] || { echo 'No compatible Shared release tag found' >&2; exit 1; }
           [[ "$tag" == shared/v0.2.* ]] || { echo 'Moodle requires Shared 0.2.x' >&2; exit 1; }
@@ -55,11 +46,6 @@ jobs:
           repository: Julfy0228/Q.Sock
           ref: ${{ steps.sdk.outputs.ref }}
           path: _qsock
-      - name: Build Shared from verified candidate source
-        if: steps.sdk.outputs.source_build == 'true'
-        run: |
-          mkdir -p dependencies
-          dotnet build _qsock/Q.Sock.Shared/Q.Sock.Shared.csproj -c Release -o dependencies
       - name: Build standalone plugin
         id: package
         run: |
@@ -67,7 +53,7 @@ jobs:
           version=0.1.0
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"; fi
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
-          dotnet build Moodle/Moodle.csproj -c Release -p:Version="$version" -o "$RUNNER_TEMP/moodle-build"
+          dotnet build Moodle/Moodle.csproj -c Release -p:MoodleVersion="$version" -o "$RUNNER_TEMP/moodle-build"
           mkdir -p artifacts/release
           cp "$RUNNER_TEMP/moodle-build/Moodle.dll" "artifacts/release/Moodle-$version.dll"
           echo "dll=$PWD/artifacts/release/Moodle-$version.dll" >> "$GITHUB_OUTPUT"
@@ -75,7 +61,7 @@ jobs:
       - name: Integration tests
         env:
           QSOCK_EXTERNAL_PLUGIN: ${{ steps.package.outputs.dll }}
-        run: dotnet test Moodle.Tests/Moodle.Tests.csproj -c Release -p:Version=${{ steps.package.outputs.version }}
+        run: dotnet test Moodle.Tests/Moodle.Tests.csproj -c Release -p:MoodleVersion=${{ steps.package.outputs.version }}
       - name: Publish Linux test host
         run: |
           mkdir -p artifacts/moodle-test/Plugins
