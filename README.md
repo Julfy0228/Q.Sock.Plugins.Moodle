@@ -6,7 +6,7 @@
 
 ## Сборка
 
-Нужен .NET 10 SDK. Плагин развивается в `main` для ветки `next` Q.Sock, а не для старого `master`. Скачайте `Q.Sock.Shared.dll` из [Shared 0.2.0](https://github.com/Julfy0228/Q.Sock/releases/tag/shared/v0.2.0) и положите её в `dependencies/`. Совместимый сервер: [Q.Sock 0.3.1](https://github.com/Julfy0228/Q.Sock/releases/tag/server/v0.3.1).
+Нужен .NET 10 SDK. Плагин развивается в `main` для ветки `next` Q.Sock, а не для старого `master`. Скачайте `Q.Sock.Shared.dll` из [Shared 0.2.1](https://github.com/Julfy0228/Q.Sock/releases/tag/shared/v0.2.1) и положите её в `dependencies/`. Сервер должен поддерживать декларативный интерфейс Shared 0.2.1.
 
 ```sh
 dotnet build Moodle/Moodle.csproj -c Release
@@ -18,7 +18,7 @@ dotnet build Moodle/Moodle.csproj -c Release
 dotnet test Moodle.Tests/Moodle.Tests.csproj -c Release
 ```
 
-Пути можно переопределить свойствами QSockSharedDll и QSockServerProject. CI фиксирует опубликованный Shared `shared/v0.2.0` и проверяет сервер из того же тега; для ручного запуска можно выбрать другой совместимый Shared 0.2.x. Параметр `MoodleVersion` меняет версию только плагина, не версию Shared или сервера.
+Пути можно переопределить свойствами QSockSharedDll и QSockServerProject. CI фиксирует опубликованный Shared `shared/v0.2.1` и проверяет сервер из того же тега; для ручного запуска можно выбрать другой совместимый Shared 0.2.x. Параметр `MoodleVersion` меняет версию только плагина, не версию Shared или сервера.
 
 ## Установка
 

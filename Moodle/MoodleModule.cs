@@ -22,7 +22,7 @@ public sealed partial class MoodleModule : ServerModule
     {
         var screens = new List<ModuleScreen>();
         AddCourseScreens(screens);
-        return [.. screens];
+        return screens.Select(CourseUi.Describe).ToArray();
     }
 
     static partial void AddCourseScreens(List<ModuleScreen> screens);

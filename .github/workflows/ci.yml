@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="$REQUESTED_TAG"
-          if [[ -z "$tag" ]]; then tag=shared/v0.2.0; fi
+          if [[ -z "$tag" ]]; then tag=shared/v0.2.1; fi
           mkdir -p dependencies
           [[ "$tag" =~ ^shared/v[0-9][0-9A-Za-z.+-]*$ ]] || { echo 'No compatible Shared release tag found' >&2; exit 1; }
           [[ "$tag" == shared/v0.2.* ]] || { echo 'Moodle requires Shared 0.2.x' >&2; exit 1; }
